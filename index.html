@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="My Music Box — your own audio files and YouTube links in one tiny offline-first player.">
+<meta name="theme-color" content="#ffffff">
+<title>My Music Box</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<canvas id="ink" aria-hidden="true"></canvas>
+
+<div class="page" id="page">
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot" aria-hidden="true"></span> My Music Box</div>
+    <div class="top-actions">
+      <button type="button" class="pill ghost" id="saverBtn" aria-pressed="false">Screen saver ⤢</button>
+    </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <section class="hero" aria-label="Record and YouTube player">
+      <div class="turntable" id="turntable">
+        <svg id="deck" viewBox="0 0 420 420" role="img" aria-label="Vinyl record with a movable tonearm">
+          <g id="recordDisc" class="record-disc">
+            <circle cx="180" cy="210" r="150" fill="#fafafa" stroke="#111" stroke-width="1.8"/>
+            <g fill="none" stroke="#111" stroke-opacity=".22" stroke-width="1">
+              <circle cx="180" cy="210" r="128"/>
+              <circle cx="180" cy="210" r="113"/>
+              <circle cx="180" cy="210" r="98"/>
+              <circle cx="180" cy="210" r="83"/>
+              <circle cx="180" cy="210" r="68"/>
+            </g>
+            <circle cx="180" cy="210" r="34" fill="#fff" stroke="#111" stroke-width="1.5"/>
+            <circle cx="180" cy="210" r="5" fill="#111"/>
+            <path d="M180 176a34 34 0 0 1 34 34" fill="none" stroke="#111" stroke-width="1" stroke-opacity=".35"/>
+          </g>
+          <circle id="progressRing" class="progress-ring" cx="180" cy="210" r="158" fill="none" stroke="#111" stroke-width="1.4" stroke-linecap="round"/>
+          <circle id="redDot" cx="180" cy="52" r="5" fill="#e83e37" stroke="#fff" stroke-width="1.5"/>
+          <g id="tonearmLift" class="tonearm-lift">
+            <g id="tonearm" class="tonearm">
+              <path d="M267 61 L300 92 L290 170" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="300" cy="92" r="9" fill="#fff" stroke="#111" stroke-width="3"/>
+              <circle cx="267" cy="61" r="7" fill="#fff" stroke="#111" stroke-width="2.5"/>
+              <rect x="282" y="166" width="16" height="10" rx="3" fill="#fff" stroke="#111" stroke-width="2" transform="rotate(8 290 171)"/>
+              <path id="tonearmHit" class="tonearm-hit" d="M267 61 L300 92 L290 170" fill="none" stroke="transparent" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="yt-dock" id="ytDock" hidden>
+        <div class="yt-head"><span>YouTube player</span><button type="button" id="ytClose" aria-label="Close YouTube player">Close</button></div>
+        <div id="yt"></div>
+      </div>
+    </section>
+
+    <section class="now" aria-label="Player and library">
+      <div class="now-head">
+        <div class="eyebrow" id="kind">Nothing playing</div>
+        <h1 id="title">Your box is quiet</h1>
+        <div class="byline mono" id="author">Add a file or paste a YouTube link.</div>
+      </div>
+
+      <div class="control-bar" id="controls">
+        <button type="button" class="pill" id="shuffle" aria-pressed="false" title="Shuffle">Shuffle</button>
+        <button type="button" class="pill" id="prev" title="Previous song">Previous</button>
+        <button type="button" class="pill primary" id="play" title="Play or pause">Play</button>
+        <button type="button" class="pill" id="next" title="Next song">Next</button>
+        <button type="button" class="pill" id="repeat" title="Repeat mode" aria-label="Repeat off">Repeat off</button>
+      </div>
+
+      <div class="seek-row">
+        <span class="mono" id="now">0:00</span>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek within song">
+        <span class="mono" id="total">0:00</span>
+      </div>
+
+      <div class="volume-row">
+        <label for="volume"><span>VOL</span><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></label>
+        <span class="mono" id="storage" title="My files storage">My files 0 B · storage default</span>
+      </div>
+
+      <section class="library" id="library" aria-label="Music library">
+        <div class="library-tools">
+          <div class="dial-wrap">
+            <button type="button" class="dial" id="dial" aria-label="Open playlist dial" aria-expanded="false" aria-controls="dialMenu"><span class="dial-core" aria-hidden="true"></span></button>
+            <div class="dial-menu" id="dialMenu" hidden aria-hidden="true"></div>
+            <label class="sr-only" for="view">Playlist list view</label>
+            <select id="view" aria-label="Playlist list view"></select>
+            <button type="button" class="pill small" id="newList">+ List</button>
+            <button type="button" class="pill small" id="delList" hidden>Delete list</button>
+          </div>
+
+          <form class="add-form" id="addForm">
+            <label class="sr-only" for="url">YouTube link</label>
+            <input type="text" id="url" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false">
+            <button type="submit" class="pill">Add link</button>
+          </form>
+
+          <button type="button" class="pill" id="addFileBtn">+ Add my MP3 / M4A</button>
+          <input type="file" id="fileInput" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" multiple hidden>
+
+          <label class="sr-only" for="search">Search this list</label>
+          <input type="search" id="search" placeholder="Search this list" autocomplete="off">
+        </div>
+
+        <ol class="track-list" id="list"></ol>
+
+        <div class="footer-tools">
+          <button type="button" class="pill small" id="export">↓ Backup library</button>
+          <button type="button" class="pill small" id="importBtn">↑ Restore backup</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <p id="msg" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+  </main>
+</div>
+
+<div class="saver-ui" id="saverUI" hidden>
+  <div class="saver-meta"><span id="saverKind"></span><div id="clock">00:00</div></div>
+  <div class="saver-controls" id="saverControls">
+    <button type="button" class="pill" id="saverPrev">Previous</button>
+    <button type="button" class="pill primary" id="saverPlay">Play</button>
+    <button type="button" class="pill" id="saverNext">Next</button>
+    <button type="button" class="pill ghost" id="saverExit">Exit ⤡</button>
+  </div>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+<script src="./app.js" defer></script>
+</body>
+</html>
