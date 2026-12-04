@@ -56,38 +56,39 @@
   <main class="app-shell" id="home">
     <section class="record-panel" aria-label="Record and YouTube player">
       <div class="turntable" id="turntable">
-        <svg id="deck" viewBox="0 0 420 420" role="img" aria-label="Vinyl record with a movable tonearm">
+        <svg id="deck" viewBox="0 0 1000 1000" role="img" aria-label="Vinyl record with a movable tonearm">
           <defs>
-            <radialGradient id="recordShine" cx="35%" cy="30%" r="75%">
-              <stop offset="0" stop-color="#FFF9F4" stop-opacity=".9"/>
-              <stop offset="1" stop-color="#F2D5C2" stop-opacity=".28"/>
-            </radialGradient>
+            <clipPath id="labelClip">
+              <circle cx="449" cy="535" r="124"/>
+            </clipPath>
           </defs>
 
+          <!-- Record: still (light reflections are baked into the image). -->
           <g id="recordDisc" class="record-disc">
-            <circle cx="180" cy="210" r="150" fill="url(#recordShine)" stroke="var(--cocoa)" stroke-width="1.4"/>
-            <g fill="none" stroke="var(--taupe)" stroke-opacity=".32" stroke-width=".9">
-              <circle cx="180" cy="210" r="128"/><circle cx="180" cy="210" r="113"/>
-              <circle cx="180" cy="210" r="98"/><circle cx="180" cy="210" r="83"/>
-              <circle cx="180" cy="210" r="68"/>
-            </g>
-            <!-- ASSET: assets/images/vinyl-record.png | 1024x1024 | transparent PNG | record without label, spins -->
-            <image id="recordArt" data-asset href="./assets/images/vinyl-record.png" x="30" y="60" width="300" height="300" preserveAspectRatio="xMidYMid meet"/>
-            <!-- ASSET: assets/images/vinyl-label.png | 320x320 | transparent PNG | centre label, spins -->
-            <image id="labelArt" data-asset href="./assets/images/vinyl-label.png" x="146" y="176" width="68" height="68" preserveAspectRatio="xMidYMid meet"/>
+            <!-- ASSET: assets/images/vinyl-record.png | 1024x1024 | transparent PNG | record, stays still -->
+            <image id="recordArt" data-asset href="./assets/images/vinyl-record.png" x="64" y="154" width="772" height="772" preserveAspectRatio="xMidYMid meet"/>
           </g>
 
-          <circle id="progressRing" class="progress-ring" cx="180" cy="210" r="158" fill="none" stroke="var(--copper)" stroke-width="2.2" stroke-linecap="round"/>
-          <circle id="redDot" cx="180" cy="52" r="4.6" fill="var(--orange)" stroke="var(--ivory)" stroke-width="1.4"/>
+          <!-- Spinning label: clipped copy of the record image + YouTube thumbnail. -->
+          <g clip-path="url(#labelClip)">
+            <g id="labelDisc" class="label-disc">
+              <image id="labelArt" data-asset href="./assets/images/vinyl-record.png" x="64" y="154" width="772" height="772" preserveAspectRatio="xMidYMid meet"/>
+              <image id="ytThumb" href="" x="325" y="411" width="248" height="248" preserveAspectRatio="xMidYMid slice" aria-hidden="true" hidden/>
+            </g>
+          </g>
 
-          <!-- ASSET: assets/images/tonearm-base.png | 256x256 | transparent PNG | fixed pivot base -->
-          <image id="tonearmBase" data-asset href="./assets/images/tonearm-base.png" x="156" y="30" width="48" height="48" preserveAspectRatio="xMidYMid meet"/>
+          <!-- One progress ring. -->
+          <circle id="progressRing" class="progress-ring" cx="450" cy="540" r="405" fill="none" stroke="var(--copper)" stroke-width="5" stroke-linecap="round"/>
+          <circle id="redDot" cx="450" cy="135" r="10" fill="var(--orange)" stroke="var(--ivory)" stroke-width="3"/>
+
+          <!-- ASSET: assets/images/tonearm-base.png | 256x256 | transparent PNG | hidden because tonearm image includes base -->
+          <image id="tonearmBase" data-asset href="./assets/images/tonearm-base.png" x="800" y="70" width="160" height="160" preserveAspectRatio="xMidYMid meet" hidden/>
 
           <g id="tonearmLift" class="tonearm-lift">
             <g id="tonearm" class="tonearm">
               <!-- ASSET: assets/images/tonearm.png | 900x600 | transparent PNG | arm and needle, pivot at top -->
-              <image id="tonearmArt" data-asset href="./assets/images/tonearm.png" x="159" y="45" width="130" height="87" transform="rotate(-10 180 54) translate(448 0) scale(-1 1)" preserveAspectRatio="xMidYMid meet"/>
-              <path id="tonearmHit" class="tonearm-hit" d="M180 54 L286 104" fill="none" stroke="transparent" stroke-width="28" stroke-linecap="round"/>
+              <image id="tonearmArt" data-asset href="./assets/images/tonearm.png" x="386" y="50" width="606" height="404" transform="rotate(-56.72 880 150)" preserveAspectRatio="xMidYMid meet"/>
+              <path id="tonearmHit" class="tonearm-hit" d="M880 150 L880 670" fill="none" stroke="transparent" stroke-width="56" stroke-linecap="round"/>
             </g>
           </g>
         </svg>
@@ -125,11 +126,9 @@
 
       <div class="now-head">
         <div class="source-badge" id="kind">Nothing playing</div>
-        <div class="title-row">
-          <div class="eq-bars" id="eqBars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <h2 id="title" title="Your box is quiet">Your box is quiet</h2>
-        </div>
+        <h2 id="title" title="Your box is quiet">Your box is quiet</h2>
         <div class="artist mono" id="author">Add a file or paste a YouTube link.</div>
+        <div class="eq-bars visualiser" id="eqBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
 
       <div class="seek-row">
@@ -228,10 +227,10 @@
 
 <svg class="icon-defs" aria-hidden="true" focusable="false">
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h4l10 12h4M17 3l4 3-4 3M3 18h4l3-4M17 15l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 5 9 12l9 7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6 5v14M19 6l-9 6 9 6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
-  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5l9 7-9 7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M18 5v14M5 6l9 6-9 6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M21 6H8a4 4 0 0 0-4 4v1M7 22l-4-4 4-4M3 18h13a4 4 0 0 0 4-4v-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-list-add" viewBox="0 0 24 24"><path d="M4 6h10M4 12h10M4 18h6M17 14v8M13 18h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>

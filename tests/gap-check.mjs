@@ -160,7 +160,7 @@ async function main() {
   await waitFor(`[...document.querySelectorAll('.track-title')].some(r => r.textContent === 'Gap tune')`, 'reduced-motion reload');
   await clickRow('Gap tune');
   await sleep(600);
-  const reduced = await ev(`({animations: document.getElementById('recordDisc').getAnimations().length, arm:getComputedStyle(document.getElementById('tonearm')).getPropertyValue('--arm-angle').trim()})`);
+  const reduced = await ev(`({animations: document.getElementById('labelDisc').getAnimations().length, arm:getComputedStyle(document.getElementById('tonearm')).getPropertyValue('--arm-angle').trim()})`);
   check('reduced motion skips record spin animation', reduced.animations === 0, JSON.stringify(reduced));
   await ev(`document.getElementById('play').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:100,clientY:300,pointerId:9}))`);
   await sleep(130);

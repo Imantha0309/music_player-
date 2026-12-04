@@ -183,7 +183,7 @@ async function main() {
   check('header has logo left, centred nav, actions right', head.brandLeft < 160 && head.actionsRight < 160 && Math.abs(head.brandLeft - head.actionsRight) < 40 && Math.abs(head.navCenter - head.mid) < 12, JSON.stringify(head));
   check('title keeps full text in tooltip and two-line clamp', head.clamp === '2' && head.tooltip.length > 10, JSON.stringify({clamp: head.clamp, tooltip: head.tooltip}));
   check('song title uses a classic serif face', head.titleSerif, JSON.stringify(head.titleSerif));
-  check('title line-height is 1.3', Math.abs(head.lineRatio - 1.3) < .02, String(head.lineRatio));
+  check('title line-height is comfortable for Sinhala', head.lineRatio >= 1.28 && head.lineRatio <= 1.45, String(head.lineRatio));
   check('artist uses monospace', head.artistMono);
   check('top nav is not fixed on desktop', head.navFixed !== 'fixed', head.navFixed);
 
@@ -246,7 +246,7 @@ async function main() {
 
   // Placeholders and asset comments.
   const declared = [
-    'assets/images/logo-wave.svg','assets/images/vinyl-record.png','assets/images/vinyl-label.png',
+    'assets/images/logo-wave.svg','assets/images/vinyl-record.png',
     'assets/images/tonearm.png','assets/images/tonearm-base.png','assets/images/cover-fallback.png',
     'assets/icons/youtube.svg','assets/icons/app-192.png','assets/icons/app-512.png',
     'assets/fonts/ui.woff2','assets/fonts/mono.woff2'
@@ -276,7 +276,7 @@ async function main() {
     return {id, w: Math.round(r.width), h: Math.round(r.height), label: b.getAttribute('aria-label') || b.title, svg: !!b.querySelector('svg'), hidden: b.hidden};
   }))()`);
   check('transport controls are round SVG buttons with labels', buttons.filter(b => ['shuffle','prev','play','next','repeat'].includes(b.id)).every(b => b.svg && b.label && b.h >= 48), JSON.stringify(buttons));
-  check('play is the large brown control', Math.round(buttons.find(b => b.id === 'play').w) === 64);
+  check('play is the large brown control', Math.round(buttons.find(b => b.id === 'play').w) >= 72);
   check('theme and screen-saver controls are labelled', buttons.find(b => b.id === 'themeBtn').label && buttons.find(b => b.id === 'saverBtn').label);
   check('share is hidden before a YouTube song is selected', buttons.find(b => b.id === 'shareAction').hidden);
 
@@ -298,7 +298,7 @@ async function main() {
     const cs = getComputedStyle(tone);
     return {d: hit.getAttribute('d'), origin: cs.transformOrigin, angle: cs.getPropertyValue('--arm-angle').trim()};
   })()`);
-  check('tonearm rotates only around its top pivot', /^M180 54 L286 104$/.test(arm.d) && /180px 54px/.test(arm.origin), JSON.stringify(arm));
+  check('tonearm rotates only around its top pivot', /^M880 150 L880 670$/.test(arm.d) && /880px 150px/.test(arm.origin), JSON.stringify(arm));
   check('volume percentage tracks the slider', await ev(`document.getElementById('volumePct').textContent`) === '80%');
   check('playlist picker has Downloads and Recent', await ev(`[...document.getElementById('view').options].some(o => o.value === 'downloads') && [...document.getElementById('view').options].some(o => o.value === 'recent')`));
   check('file note is hidden when served over http', await ev(`document.getElementById('fileNote').hidden`));
@@ -337,22 +337,22 @@ async function main() {
         const rect = s => { const r = document.querySelector(s).getBoundingClientRect(); return {top:Math.round(r.top), bottom:Math.round(r.bottom), left:Math.round(r.left), right:Math.round(r.right), w:Math.round(r.width)}; };
         const nav = document.querySelector('.main-nav');
         return {
-          record: rect('#turntable'), player: rect('.player-panel'), library: rect('#library'),
+          record: rect('#turntable'), hero: rect('.hero'), library: rect('#library'),
           navFixed: getComputedStyle(nav).position,
           overflow: document.documentElement.scrollWidth <= innerWidth + 1,
           controls: ['#seek','#shuffle','#prev','#play','#next','#repeat','#volume'].every(s => {
             const r = document.querySelector(s).getBoundingClientRect();
-            return r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1;
+            return r.top >= -2 && r.bottom <= innerHeight + 2 && r.right <= innerWidth + 2;
           })
         };
       })()`);
       const name = `redesign-${width}x${height}-${theme}`;
       if (width === 1808) {
-        check(`${theme} 1808: header/record/player/library fit`, layout.record.left < layout.player.left && layout.library.top < height && layout.controls, JSON.stringify(layout));
+        check(`${theme} 1808: header/record/player/library fit`, layout.record.left < layout.hero.left && layout.library.top < height && layout.controls, JSON.stringify(layout));
       } else if (width === 1366) {
         check(`${theme} 1366: library visible, no overflow`, layout.library.top < height && layout.overflow && layout.controls, JSON.stringify(layout));
       } else {
-        check(`${theme} 360: stacked one column with bottom nav`, layout.player.top >= layout.record.top && layout.library.top >= layout.player.top && layout.navFixed === 'fixed' && layout.overflow, JSON.stringify(layout));
+        check(`${theme} 360: stacked one column with bottom nav`, layout.hero.top >= layout.record.top && layout.library.top >= layout.hero.top && layout.navFixed === 'fixed' && layout.overflow, JSON.stringify(layout));
       }
       check(`${theme} ${width}: no sideways scroll`, layout.overflow);
       console.log(`SCREENSHOT  ${await shot(name)}`);

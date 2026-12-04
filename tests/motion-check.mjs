@@ -42,7 +42,7 @@ await sleep(900);
 const playing = await ev(`(() => ({
   arm: getComputedStyle(document.getElementById('tonearm')).getPropertyValue('--arm-angle').trim(),
   lift: getComputedStyle(document.getElementById('tonearmLift')).transform,
-  animations: document.getElementById('recordDisc').getAnimations().map(a => ({state: a.playState, rate: a.playbackRate}))
+  animations: document.getElementById('labelDisc').getAnimations().map(a => ({state: a.playState, rate: a.playbackRate}))
 }))()`);
 
 const playPos = await ev(`(() => { const b = document.getElementById('play'); b.scrollIntoView({block: 'center'}); const r = b.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; })()`);
@@ -52,10 +52,12 @@ await sleep(900);
 const paused = await ev(`(() => ({
   arm: getComputedStyle(document.getElementById('tonearm')).getPropertyValue('--arm-angle').trim(),
   lift: getComputedStyle(document.getElementById('tonearmLift')).transform,
-  animations: document.getElementById('recordDisc').getAnimations().map(a => ({state: a.playState, rate: a.playbackRate}))
+  animations: document.getElementById('labelDisc').getAnimations().map(a => ({state: a.playState, rate: a.playbackRate}))
 }))()`);
 console.log(JSON.stringify({playing, paused}, null, 2));
-const ok = parseFloat(playing.arm) > -20 && parseFloat(paused.arm) === -25 && playing.animations.some(a => a.rate > 0.5) && paused.animations.some(a => a.rate < 0.2);
+const playAngle = parseFloat(playing.arm);
+const pauseAngle = parseFloat(paused.arm);
+const ok = playAngle >= 9 && playAngle <= 31 && Math.abs(pauseAngle) < 1 && playing.animations.some(a => a.state === 'running') && paused.animations.some(a => a.state === 'paused' || a.rate === 0);
 console.log(ok ? 'PASS tonearm + spin states' : 'FAIL tonearm + spin states');
 ws.close();
 process.exit(ok ? 0 : 1);

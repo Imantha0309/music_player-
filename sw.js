@@ -1,4 +1,4 @@
-const CACHE = 'musicbox-v9';
+const CACHE = 'musicbox-v10';
 
 const CORE = [
   './',
@@ -16,7 +16,6 @@ const CORE = [
 const ART = [
   './assets/images/logo-wave.svg',
   './assets/images/vinyl-record.png',
-  './assets/images/vinyl-label.png',
   './assets/images/tonearm.png',
   './assets/images/tonearm-base.png',
   './assets/images/cover-fallback.png',

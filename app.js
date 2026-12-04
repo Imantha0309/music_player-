@@ -5,14 +5,15 @@
   const DB_NAME = 'musicbox-files-v1';
   const ID_RE = /^[\w-]{11}$/;
   const FILE_ID_RE = /^file-[A-Za-z0-9-]+$/;
-  const RING_R = 158;
+  const RING_R = 405;
   const RING_C = 2 * Math.PI * RING_R;
-  const ARM_PIVOT = {x: 180, y: 54};
-  const ARM_NEEDLE_OUTER = {x: 286, y: 104};
-  const ARM_NEEDLE_INNER = {x: 230, y: 160};
-  const ARM_BASE_ANGLE = Math.atan2(ARM_NEEDLE_OUTER.y - ARM_PIVOT.y, ARM_NEEDLE_OUTER.x - ARM_PIVOT.x) * 180 / Math.PI;
-  const ARM_SWING = Math.atan2(ARM_NEEDLE_INNER.y - ARM_PIVOT.y, ARM_NEEDLE_INNER.x - ARM_PIVOT.x) * 180 / Math.PI - ARM_BASE_ANGLE;
-  const ARM_REST_ANGLE = -25;
+  const RING_CX = 450;
+  const RING_CY = 540;
+  const ARM_PIVOT = {x: 880, y: 150};
+  const ARM_NEEDLE_LEN = 520;
+  const ARM_REST_ANGLE = 0;
+  const ARM_PLAY_MIN = 10;
+  const ARM_PLAY_MAX = 30;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = id => document.getElementById(id);
 
@@ -177,6 +178,7 @@
   let ytPromise = null;
   let spinAnim = null;
   let spinRaf = 0;
+  let spinTimer = 0;
   let wakeLock = null;
   let storagePersisted = false;
   let persistAsked = false;
@@ -643,9 +645,26 @@
     });
   }
 
+  function syncThumb() {
+    const thumb = $('ytThumb');
+    if (!thumb) return;
+    const s = song(current);
+    if (s && s.type === 'yt' && ID_RE.test(s.id)) {
+      const url = `https://i.ytimg.com/vi/${s.id}/mqdefault.jpg`;
+      if (thumb.getAttribute('href') !== url) {
+        thumb.setAttribute('href', url);
+        thumb.hidden = false;
+      }
+    } else {
+      thumb.hidden = true;
+      thumb.removeAttribute('href');
+    }
+  }
+
   function showNow() {
     const s = song(current);
     updateActions();
+    syncThumb();
     const fullTitle = s ? s.title : 'Your box is quiet';
     $('title').textContent = fullTitle;
     $('title').title = fullTitle;
@@ -670,8 +689,8 @@
     $('total').textContent = fmt(s?.duration || 0);
     $('seek').value = '0';
     $('progressRing').style.strokeDashoffset = String(RING_C);
-    $('redDot').setAttribute('cx', '180');
-    $('redDot').setAttribute('cy', String(210 - RING_R));
+    $('redDot').setAttribute('cx', String(RING_CX));
+    $('redDot').setAttribute('cy', String(RING_CY - RING_R));
     if (!isPlaying()) setArmAngle(ARM_REST_ANGLE);
   }
 
@@ -798,8 +817,12 @@
     $('tonearm').style.setProperty('--arm-angle', `${deg.toFixed(2)}deg`);
   }
 
+  function armAngleForProgress(p) {
+    return ARM_PLAY_MIN + clamp(p, 0, 1) * (ARM_PLAY_MAX - ARM_PLAY_MIN);
+  }
+
   function setArmRest(rest) {
-    $('tonearmLift').style.transform = rest ? 'translateY(-7px)' : 'translateY(0)';
+    $('tonearmLift').style.transform = 'none';
     if (rest) setArmAngle(ARM_REST_ANGLE);
   }
 
@@ -816,6 +839,15 @@
     spinRaf = requestAnimationFrame(tick);
   }
 
+  function stopSpinNow() {
+    clearTimeout(spinTimer);
+    spinTimer = 0;
+    if (!spinAnim) return;
+    cancelAnimationFrame(spinRaf);
+    spinAnim.pause();
+    spinAnim.playbackRate = 0;
+  }
+
   function updatePlayButtons(playing) {
     const label = playing ? 'Pause' : 'Play';
     ['play', 'saverPlay'].forEach(id => {
@@ -830,25 +862,41 @@
     updatePlayButtons(playing);
     setSessionState(playing);
     setPlayerState(playing ? 'playing' : current ? 'paused' : 'idle');
+    const arm = $('tonearm');
     if (playing) {
       setArmRest(false);
+      const p = duration() ? clamp(position() / duration(), 0, 1) : 0;
+      arm.style.transition = '';
+      setArmAngle(armAngleForProgress(p));
+      arm.dataset.tracking = '0';
       if (!reduce && spinAnim) {
-        spinAnim.play();
-        rampSpin(1, 700);
+        clearTimeout(spinTimer);
+        // Arm moves in 800ms, then label spins.
+        spinTimer = setTimeout(() => {
+          if (!isPlaying()) return;
+          arm.dataset.tracking = '1';
+          arm.style.transition = 'none';
+          if (spinAnim) {
+            spinAnim.play();
+            spinAnim.playbackRate = 1;
+          }
+        }, 800);
+      } else {
+        clearTimeout(spinTimer);
+        spinTimer = 0;
+        arm.dataset.tracking = '1';
+        arm.style.transition = 'none';
+        if (spinAnim) spinAnim.pause();
       }
       requestWake();
       wakeSaver();
     } else {
+      clearTimeout(spinTimer);
+      spinTimer = 0;
+      arm.dataset.tracking = '0';
+      arm.style.transition = '';
+      stopSpinNow();
       setArmRest(true);
-      if (!reduce && spinAnim) {
-        rampSpin(0, 820);
-        setTimeout(() => {
-          if (!isPlaying() && spinAnim) {
-            spinAnim.pause();
-            spinAnim.playbackRate = 0;
-          }
-        }, 850);
-      }
       releaseWake();
     }
     updateActions();
@@ -897,9 +945,13 @@
     setRangeFill($('seek'));
     $('progressRing').style.strokeDashoffset = String(RING_C * (1 - p));
     const angle = 2 * Math.PI * p;
-    $('redDot').setAttribute('cx', String(180 + RING_R * Math.sin(angle)));
-    $('redDot').setAttribute('cy', String(210 - RING_R * Math.cos(angle)));
-    if (draggingArm || isPlaying()) setArmAngle(p * ARM_SWING);
+    $('redDot').setAttribute('cx', String(RING_CX + RING_R * Math.sin(angle)));
+    $('redDot').setAttribute('cy', String(RING_CY - RING_R * Math.cos(angle)));
+    if (draggingArm || isPlaying()) {
+      const arm = $('tonearm');
+      if (isPlaying() && !draggingArm && arm.dataset.tracking === '1') arm.style.transition = 'none';
+      setArmAngle(armAngleForProgress(p));
+    }
     return p;
   }
 
@@ -992,12 +1044,9 @@
   function seekFromArm(event) {
     if (!current || !isAvailable(song(current))) return;
     const pt = svgPoint(event);
-    const raw = Math.atan2(pt.y - ARM_PIVOT.y, pt.x - ARM_PIVOT.x) * 180 / Math.PI;
-    let theta = raw - ARM_BASE_ANGLE;
-    while (theta > 180) theta -= 360;
-    while (theta < -180) theta += 360;
-    const p = clamp(theta / ARM_SWING, 0, 1);
-    setArmAngle(p * ARM_SWING);
+    const theta = Math.atan2(ARM_PIVOT.x - pt.x, pt.y - ARM_PIVOT.y) * 180 / Math.PI;
+    const p = clamp((theta - ARM_PLAY_MIN) / (ARM_PLAY_MAX - ARM_PLAY_MIN), 0, 1);
+    setArmAngle(armAngleForProgress(p));
     seekTo(p * duration());
   }
 
@@ -1019,6 +1068,7 @@
       draggingArm = false;
       seeking = false;
       $('tonearm').classList.remove('dragging');
+      if (!isPlaying()) setArmRest(true);
       try { if (hit.hasPointerCapture?.(event.pointerId)) hit.releasePointerCapture(event.pointerId); }
       catch { /* already released */ }
     };
@@ -1130,6 +1180,8 @@
       node.addEventListener('error', () => node.classList.add('asset-missing'));
       node.addEventListener('load', () => node.classList.remove('asset-missing'));
     });
+    const thumb = $('ytThumb');
+    if (thumb) thumb.addEventListener('error', () => { thumb.hidden = true; });
   }
 
   // ---------- screen saver ----------
@@ -1634,10 +1686,10 @@
   }
 
   function setupSpin() {
-    if (reduce || typeof $('recordDisc').animate !== 'function') return;
-    spinAnim = $('recordDisc').animate(
+    if (reduce || typeof $('labelDisc').animate !== 'function') return;
+    spinAnim = $('labelDisc').animate(
       [{transform: 'rotate(0deg)'}, {transform: 'rotate(360deg)'}],
-      {duration: 3000, iterations: Infinity, easing: 'linear'}
+      {duration: 4000, iterations: Infinity, easing: 'linear'}
     );
     spinAnim.pause();
     spinAnim.playbackRate = 0;
