@@ -22,6 +22,7 @@ python -m http.server 8765
 - Installable PWA with self-hosted fonts/icons and a service worker cache.
 - Full-screen screen saver with fading controls, Wake Lock and a small YouTube corner.
 - Reduced-motion friendly.
+- Warm light/dark themes with a remembered sun/moon choice, animated SVG background waves, and drop-in art placeholders listed in [`assets/README.md`](assets/README.md).
 
 ### Browser checks
 

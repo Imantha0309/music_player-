@@ -1,93 +1,202 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="description" content="My Music Box — your own audio files and YouTube links in one tiny offline-first player.">
-<meta name="theme-color" content="#ffffff">
+<meta name="description" content="My Music Box — a luxury vintage player for your own audio files and YouTube links.">
+<meta name="theme-color" content="#F7E8DC">
 <title>My Music Box</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
+<!-- ASSET: assets/icons/app-192.png | 192x192 | PNG | PWA icon -->
+<link rel="icon" href="./assets/icons/app-192.png" type="image/png">
+<!-- ASSET: assets/icons/app-512.png | 512x512 | PNG | PWA icon -->
+<link rel="apple-touch-icon" href="./assets/icons/app-512.png">
 <link rel="stylesheet" href="./app.css">
 </head>
-<body>
+<body data-player-state="idle">
+<div class="wave-field" aria-hidden="true">
+  <svg id="waveSvg" viewBox="0 0 1808 870" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+</div>
 <canvas id="ink" aria-hidden="true"></canvas>
 
 <div class="page" id="page">
   <header class="topbar">
-    <div class="brand"><span class="brand-dot" aria-hidden="true"></span> My Music Box</div>
+    <!-- ASSET: assets/images/logo-wave.svg | 112x32 | SVG | header logo -->
+    <a class="brand" href="#home" aria-label="My Music Box home">
+      <img class="brand-mark" data-asset src="./assets/images/logo-wave.svg" alt="" width="112" height="32">
+      <span>My Music Box</span>
+    </a>
+
+    <nav class="main-nav" id="mainNav" aria-label="Main navigation">
+      <button type="button" class="nav-pill active" data-nav="home" aria-current="page">Home</button>
+      <button type="button" class="nav-pill" data-nav="library">Library</button>
+      <button type="button" class="nav-pill" data-nav="playlists">Playlists</button>
+    </nav>
+
     <div class="top-actions">
-      <button type="button" class="pill ghost" id="saverBtn" aria-pressed="false">Screen saver ⤢</button>
+      <button type="button" class="icon-round" id="themeBtn" aria-label="Switch to dark theme" title="Switch to dark theme">
+        <svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+        <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg>
+      </button>
+      <button type="button" class="icon-round menu-trigger" id="appMenuBtn" aria-label="Open more options" aria-expanded="false" aria-controls="appMenu" title="More options">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>
+      </button>
+      <div class="app-menu" id="appMenu" hidden>
+        <button type="button" class="menu-item" data-nav="downloads">Downloads</button>
+        <button type="button" class="menu-item" id="saverBtn" aria-label="Open screen saver" aria-pressed="false" title="Open screen saver">Screen saver</button>
+        <button type="button" class="menu-item" id="soundToggle" aria-pressed="false" title="Turn on UI sounds">UI sounds · Off</button>
+        <span class="menu-rule" aria-hidden="true"></span>
+        <button type="button" class="menu-item" id="menuBackup">Backup library</button>
+        <button type="button" class="menu-item" id="menuRestore">Restore backup</button>
+      </div>
     </div>
   </header>
 
-  <main class="stage" id="stage">
-    <section class="hero" aria-label="Record and YouTube player">
+  <main class="app-shell" id="home">
+    <section class="record-panel" aria-label="Record and YouTube player">
       <div class="turntable" id="turntable">
         <svg id="deck" viewBox="0 0 420 420" role="img" aria-label="Vinyl record with a movable tonearm">
+          <defs>
+            <radialGradient id="recordShine" cx="35%" cy="30%" r="75%">
+              <stop offset="0" stop-color="#FFF9F4" stop-opacity=".9"/>
+              <stop offset="1" stop-color="#F2D5C2" stop-opacity=".28"/>
+            </radialGradient>
+          </defs>
+
           <g id="recordDisc" class="record-disc">
-            <circle cx="180" cy="210" r="150" fill="#fafafa" stroke="#111" stroke-width="1.8"/>
-            <g fill="none" stroke="#111" stroke-opacity=".22" stroke-width="1">
-              <circle cx="180" cy="210" r="128"/>
-              <circle cx="180" cy="210" r="113"/>
-              <circle cx="180" cy="210" r="98"/>
-              <circle cx="180" cy="210" r="83"/>
+            <circle cx="180" cy="210" r="150" fill="url(#recordShine)" stroke="var(--cocoa)" stroke-width="1.4"/>
+            <g fill="none" stroke="var(--taupe)" stroke-opacity=".32" stroke-width=".9">
+              <circle cx="180" cy="210" r="128"/><circle cx="180" cy="210" r="113"/>
+              <circle cx="180" cy="210" r="98"/><circle cx="180" cy="210" r="83"/>
               <circle cx="180" cy="210" r="68"/>
             </g>
-            <circle cx="180" cy="210" r="34" fill="#fff" stroke="#111" stroke-width="1.5"/>
-            <circle cx="180" cy="210" r="5" fill="#111"/>
-            <path d="M180 176a34 34 0 0 1 34 34" fill="none" stroke="#111" stroke-width="1" stroke-opacity=".35"/>
+            <!-- ASSET: assets/images/vinyl-record.png | 1024x1024 | transparent PNG | record without label, spins -->
+            <image id="recordArt" data-asset href="./assets/images/vinyl-record.png" x="30" y="60" width="300" height="300" preserveAspectRatio="xMidYMid meet"/>
+            <!-- ASSET: assets/images/vinyl-label.png | 320x320 | transparent PNG | centre label, spins -->
+            <image id="labelArt" data-asset href="./assets/images/vinyl-label.png" x="146" y="176" width="68" height="68" preserveAspectRatio="xMidYMid meet"/>
           </g>
-          <circle id="progressRing" class="progress-ring" cx="180" cy="210" r="158" fill="none" stroke="#111" stroke-width="1.4" stroke-linecap="round"/>
-          <circle id="redDot" cx="180" cy="52" r="5" fill="#e83e37" stroke="#fff" stroke-width="1.5"/>
+
+          <circle id="progressRing" class="progress-ring" cx="180" cy="210" r="158" fill="none" stroke="var(--copper)" stroke-width="2.2" stroke-linecap="round"/>
+          <circle id="redDot" cx="180" cy="52" r="4.6" fill="var(--orange)" stroke="var(--ivory)" stroke-width="1.4"/>
+
+          <!-- ASSET: assets/images/tonearm-base.png | 256x256 | transparent PNG | fixed pivot base -->
+          <image id="tonearmBase" data-asset href="./assets/images/tonearm-base.png" x="156" y="30" width="48" height="48" preserveAspectRatio="xMidYMid meet"/>
+
           <g id="tonearmLift" class="tonearm-lift">
             <g id="tonearm" class="tonearm">
-              <path d="M267 61 L300 92 L290 170" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="300" cy="92" r="9" fill="#fff" stroke="#111" stroke-width="3"/>
-              <circle cx="267" cy="61" r="7" fill="#fff" stroke="#111" stroke-width="2.5"/>
-              <rect x="282" y="166" width="16" height="10" rx="3" fill="#fff" stroke="#111" stroke-width="2" transform="rotate(8 290 171)"/>
-              <path id="tonearmHit" class="tonearm-hit" d="M267 61 L300 92 L290 170" fill="none" stroke="transparent" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- ASSET: assets/images/tonearm.png | 900x600 | transparent PNG | arm and needle, pivot at top -->
+              <image id="tonearmArt" data-asset href="./assets/images/tonearm.png" x="159" y="45" width="130" height="87" transform="rotate(-10 180 54) translate(448 0) scale(-1 1)" preserveAspectRatio="xMidYMid meet"/>
+              <path id="tonearmHit" class="tonearm-hit" d="M180 54 L286 104" fill="none" stroke="transparent" stroke-width="28" stroke-linecap="round"/>
             </g>
           </g>
         </svg>
       </div>
 
       <div class="yt-dock" id="ytDock" hidden>
-        <div class="yt-head"><span>YouTube player</span><button type="button" id="ytClose" aria-label="Close YouTube player">Close</button></div>
+        <div class="yt-head">
+          <!-- ASSET: assets/icons/youtube.svg | 32x24 | SVG | official YouTube icon, I will add it -->
+          <img class="yt-mark" data-asset src="./assets/icons/youtube.svg" alt="" width="32" height="24">
+          <span>YouTube player</span>
+          <button type="button" id="ytClose" aria-label="Close YouTube player" title="Close YouTube player">Close</button>
+        </div>
         <div id="yt"></div>
       </div>
     </section>
 
-    <section class="now" aria-label="Player and library">
-      <div class="now-head">
-        <div class="eyebrow" id="kind">Nothing playing</div>
-        <h1 id="title">Your box is quiet</h1>
-        <div class="byline mono" id="author">Add a file or paste a YouTube link.</div>
+    <section class="player-panel" aria-label="Player and library">
+      <div class="hero">
+        <p class="eyebrow">
+          <!-- ASSET: assets/images/logo-wave.svg | 64x20 | SVG | hero wave icon -->
+          <img class="eyebrow-wave" data-asset src="./assets/images/logo-wave.svg" alt="" width="64" height="20">
+          <span>PLAY · RELAX · ENJOY</span>
+        </p>
+        <h1 class="hero-name">My Music Box</h1>
+        <p class="hero-subtitle">Your Personal YouTube Music Player</p>
+
+        <form class="add-form" id="addForm" novalidate>
+          <label class="sr-only" for="url">YouTube link</label>
+          <span class="link-glyph" aria-hidden="true">↗</span>
+          <input type="text" id="url" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false" aria-describedby="msg">
+          <button type="submit" class="add-submit">Add link</button>
+          <span class="add-spinner" aria-hidden="true"></span>
+        </form>
       </div>
 
-      <div class="control-bar" id="controls">
-        <button type="button" class="pill" id="shuffle" aria-pressed="false" title="Shuffle">Shuffle</button>
-        <button type="button" class="pill" id="prev" title="Previous song">Previous</button>
-        <button type="button" class="pill primary" id="play" title="Play or pause">Play</button>
-        <button type="button" class="pill" id="next" title="Next song">Next</button>
-        <button type="button" class="pill" id="repeat" title="Repeat mode" aria-label="Repeat off">Repeat off</button>
+      <div class="now-head">
+        <div class="source-badge" id="kind">Nothing playing</div>
+        <div class="title-row">
+          <div class="eq-bars" id="eqBars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <h2 id="title" title="Your box is quiet">Your box is quiet</h2>
+        </div>
+        <div class="artist mono" id="author">Add a file or paste a YouTube link.</div>
       </div>
 
       <div class="seek-row">
-        <span class="mono" id="now">0:00</span>
-        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek within song">
-        <span class="mono" id="total">0:00</span>
+        <span class="mono time" id="now">0:00</span>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Seek within song" title="Seek within song">
+        <span class="mono time" id="total">0:00</span>
+      </div>
+
+      <div class="control-bar" id="controls">
+        <button type="button" class="transport" id="shuffle" aria-label="Shuffle" aria-pressed="false" title="Shuffle">
+          <svg aria-hidden="true" focusable="false"><use href="#i-shuffle"/></svg>
+        </button>
+        <button type="button" class="transport" id="prev" aria-label="Previous song" title="Previous song">
+          <svg aria-hidden="true" focusable="false"><use href="#i-prev"/></svg>
+        </button>
+        <button type="button" class="transport play" id="play" aria-label="Play" title="Play">
+          <svg class="icon-play" aria-hidden="true" focusable="false"><use href="#i-play"/></svg>
+          <svg class="icon-pause" aria-hidden="true" focusable="false"><use href="#i-pause"/></svg>
+        </button>
+        <button type="button" class="transport" id="next" aria-label="Next song" title="Next song">
+          <svg aria-hidden="true" focusable="false"><use href="#i-next"/></svg>
+        </button>
+        <button type="button" class="transport" id="repeat" aria-label="Repeat off" aria-pressed="false" title="Repeat off">
+          <svg aria-hidden="true" focusable="false"><use href="#i-repeat"/></svg>
+        </button>
+      </div>
+
+      <div class="flow-waves" aria-hidden="true">
+        <!-- ASSET: assets/images/logo-wave.svg | 320x80 | SVG | flowing control wave, layer one -->
+        <img class="flow-wave flow-wave--1" data-asset src="./assets/images/logo-wave.svg" alt="" width="320" height="80">
+        <!-- ASSET: assets/images/logo-wave.svg | 320x80 | SVG | flowing control wave, layer two -->
+        <img class="flow-wave flow-wave--2" data-asset src="./assets/images/logo-wave.svg" alt="" width="320" height="80">
+        <!-- ASSET: assets/images/logo-wave.svg | 320x80 | SVG | flowing control wave, layer three -->
+        <img class="flow-wave flow-wave--3" data-asset src="./assets/images/logo-wave.svg" alt="" width="320" height="80">
+      </div>
+
+      <div class="action-row">
+        <button type="button" class="pill action" id="favAction" aria-pressed="false" title="Add current song to favourites">
+          <svg aria-hidden="true" focusable="false"><use href="#i-heart"/></svg><span>Favourite</span>
+        </button>
+        <button type="button" class="pill action" id="addListAction" aria-expanded="false" title="Add current song to a playlist">
+          <svg aria-hidden="true" focusable="false"><use href="#i-list-add"/></svg><span>Playlist</span>
+        </button>
+        <button type="button" class="pill action" id="shareAction" title="Copy YouTube link">
+          <svg aria-hidden="true" focusable="false"><use href="#i-share"/></svg><span>Share</span>
+        </button>
+        <button type="button" class="pill action" id="moreAction" aria-expanded="false" title="More actions">
+          <svg aria-hidden="true" focusable="false"><use href="#i-more"/></svg><span>More</span>
+        </button>
+        <div class="action-menu" id="addListMenu" hidden></div>
+        <div class="action-menu" id="moreMenu" hidden>
+          <button type="button" id="renameCurrent">Rename current song</button>
+          <button type="button" id="deleteCurrent">Delete current song</button>
+          <button type="button" id="moreBackup">Backup library</button>
+          <button type="button" id="moreRestore">Restore backup</button>
+        </div>
       </div>
 
       <div class="volume-row">
-        <label for="volume"><span>VOL</span><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></label>
-        <span class="mono" id="storage" title="My files storage">My files 0 B · storage default</span>
+        <label for="volume">Volume</label>
+        <input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume" title="Volume">
+        <span class="mono volume-value" id="volumePct">80%</span>
       </div>
 
       <section class="library" id="library" aria-label="Music library">
         <div class="library-tools">
+          <button type="button" class="pill small" id="recentBtn" title="Show recent songs">Recent</button>
           <div class="dial-wrap">
             <button type="button" class="dial" id="dial" aria-label="Open playlist dial" aria-expanded="false" aria-controls="dialMenu"><span class="dial-core" aria-hidden="true"></span></button>
             <div class="dial-menu" id="dialMenu" hidden aria-hidden="true"></div>
@@ -96,25 +205,19 @@
             <button type="button" class="pill small" id="newList">+ List</button>
             <button type="button" class="pill small" id="delList" hidden>Delete list</button>
           </div>
-
-          <form class="add-form" id="addForm">
-            <label class="sr-only" for="url">YouTube link</label>
-            <input type="text" id="url" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false">
-            <button type="submit" class="pill">Add link</button>
-          </form>
-
           <button type="button" class="pill" id="addFileBtn">+ Add my MP3 / M4A</button>
           <input type="file" id="fileInput" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" multiple hidden>
-
           <label class="sr-only" for="search">Search this list</label>
           <input type="search" id="search" placeholder="Search this list" autocomplete="off">
         </div>
 
+        <p class="storage-note mono" id="storage" title="My files storage">My files 0 B</p>
+        <p class="file-note mono" id="fileNote" hidden>Open this page from a website or localhost for the player to work properly.</p>
         <ol class="track-list" id="list"></ol>
 
         <div class="footer-tools">
-          <button type="button" class="pill small" id="export">↓ Backup library</button>
-          <button type="button" class="pill small" id="importBtn">↑ Restore backup</button>
+          <button type="button" class="pill small" id="export">Backup library</button>
+          <button type="button" class="pill small" id="importBtn">Restore backup</button>
           <input type="file" id="importFile" accept=".json,application/json" hidden>
         </div>
         <p id="msg" role="status" aria-live="polite"></p>
@@ -123,13 +226,29 @@
   </main>
 </div>
 
+<svg class="icon-defs" aria-hidden="true" focusable="false">
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h4l10 12h4M17 3l4 3-4 3M3 18h4l3-4M17 15l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 5 9 12l9 7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5l9 7-9 7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M21 6H8a4 4 0 0 0-4 4v1M7 22l-4-4 4-4M3 18h13a4 4 0 0 0 4-4v-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-list-add" viewBox="0 0 24 24"><path d="M4 6h10M4 12h10M4 18h6M17 14v8M13 18h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 16V3M8 7l4-4 4 4M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></symbol>
+</svg>
+
 <div class="saver-ui" id="saverUI" hidden>
   <div class="saver-meta"><span id="saverKind"></span><div id="clock">00:00</div></div>
   <div class="saver-controls" id="saverControls">
-    <button type="button" class="pill" id="saverPrev">Previous</button>
-    <button type="button" class="pill primary" id="saverPlay">Play</button>
-    <button type="button" class="pill" id="saverNext">Next</button>
-    <button type="button" class="pill ghost" id="saverExit">Exit ⤡</button>
+    <button type="button" class="transport" id="saverPrev" aria-label="Previous song" title="Previous song"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+    <button type="button" class="transport play" id="saverPlay" aria-label="Play" title="Play">
+      <svg class="icon-play" aria-hidden="true"><use href="#i-play"/></svg>
+      <svg class="icon-pause" aria-hidden="true"><use href="#i-pause"/></svg>
+    </button>
+    <button type="button" class="transport" id="saverNext" aria-label="Next song" title="Next song"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+    <button type="button" class="pill saver-button" id="saverExit" aria-label="Exit screen saver" title="Exit screen saver">Exit</button>
   </div>
 </div>
 

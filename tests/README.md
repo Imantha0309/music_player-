@@ -28,6 +28,7 @@ In another terminal, start Chrome with remote debugging (Windows path shown):
 ## Run the checks
 
 ```bash
+node tests/ui-check.mjs
 node tests/browser-check.mjs
 node tests/feature-check.mjs
 node tests/dial-check.mjs
@@ -35,7 +36,7 @@ node tests/motion-check.mjs
 node tests/gap-check.mjs
 ```
 
-Run them in order; later scripts reuse the library state created by earlier ones.
+Run them in order; later scripts reuse the library state created by earlier ones. `ui-check.mjs` writes `screenshots/redesign-<size>-<theme>.png` for 1808×870, 1366×768 and 360×740 in both light and dark themes. It also checks the luxury tokens, hero copy, permanent YouTube input, three-link header, overflow menu defaults, layered logo waves and idle player state.
 
 `fixtures/tiny-song.mp3` is a short silent-ish sine wave with an `.mp3` name so the file picker accepts it. Regenerate it with:
 
@@ -43,4 +44,4 @@ Run them in order; later scripts reuse the library state created by earlier ones
 python tests/make-fixture.py
 ```
 
-The checks cover migration, layout at 360/1440, ink waves, tonearm seeking, screen saver, PWA caching, offline file playback, YouTube sizing, all kept library features, Media Session, persistent storage, Wake Lock and reduced motion.
+The checks cover migration, layout at 360/1440, ink waves, tonearm seeking, screen saver, PWA caching, offline file playback, YouTube sizing and link states, optional UI sounds, all kept library features, Media Session, persistent storage, Wake Lock and reduced motion.

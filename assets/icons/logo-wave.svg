@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="128" viewBox="0 0 512 128" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">My Music Box animated wave</title>
+  <desc id="desc">Layered peach and orange audio waves with an equalizer on the right.</desc>
+  <defs>
+    <linearGradient id="waveFill" x1="0" y1="20" x2="0" y2="112" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD7B8" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#F6A36D" stop-opacity=".12"/>
+    </linearGradient>
+    <linearGradient id="waveLine" x1="0" y1="0" x2="512" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F6B17F"/>
+      <stop offset=".5" stop-color="#F47719"/>
+      <stop offset="1" stop-color="#E9A06E"/>
+    </linearGradient>
+  </defs>
+
+  <g>
+    <path class="wave wave-back" fill="url(#waveFill)" d="M0 67 C35 67 40 44 75 51 S125 92 164 62 S224 28 260 55 S310 99 350 66 S407 25 440 54 S481 86 512 62 L512 91 C477 112 462 104 431 86 S376 105 344 100 S293 118 255 91 S205 57 166 88 S111 112 73 81 S28 91 0 86 Z"/>
+    <path class="wave wave-mid" fill="url(#waveFill)" opacity=".72" d="M0 72 C42 72 49 92 88 74 S145 31 183 59 S235 101 276 73 S331 29 369 57 S423 104 461 75 S491 59 512 70 L512 99 C483 91 464 116 431 99 S379 78 367 92 S311 115 274 96 S222 72 185 93 S128 103 88 91 S37 101 0 94 Z"/>
+    <path class="wave wave-line" d="M0 76 C35 76 43 57 75 61 S128 94 164 71 S224 37 260 65 S310 103 350 74 S407 39 440 65 S481 91 512 72" stroke="url(#waveLine)" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <g class="equalizer" fill="#F47719">
+    <rect x="376" y="61" width="7" height="27" rx="3.5"/>
+    <rect x="389" y="48" width="7" height="40" rx="3.5"/>
+    <rect x="402" y="34" width="7" height="54" rx="3.5"/>
+    <rect x="415" y="22" width="7" height="66" rx="3.5"/>
+    <rect x="428" y="12" width="7" height="76" rx="3.5"/>
+    <rect x="441" y="28" width="7" height="60" rx="3.5"/>
+    <rect x="454" y="43" width="7" height="45" rx="3.5"/>
+    <rect x="467" y="55" width="7" height="33" rx="3.5"/>
+    <rect x="480" y="63" width="7" height="25" rx="3.5"/>
+  </g>
+
+  <style>
+    .wave-back { transform-origin: center; animation: drift 5s ease-in-out infinite alternate; }
+    .wave-mid { transform-origin: center; animation: drift 3.8s ease-in-out infinite alternate-reverse; }
+    .wave-line { stroke-dasharray: 620; stroke-dashoffset: 0; animation: flow 7s linear infinite; }
+    .equalizer rect { transform-box: fill-box; transform-origin: center bottom; animation: pulse 850ms ease-in-out infinite alternate; }
+    .equalizer rect:nth-child(2n) { animation-delay: -350ms; }
+    .equalizer rect:nth-child(3n) { animation-delay: -600ms; }
+    @keyframes drift { from { translate: -5px 0; } to { translate: 5px 0; } }
+    @keyframes flow { to { stroke-dashoffset: -620; } }
+    @keyframes pulse { from { scale: 1 .55; opacity: .65; } to { scale: 1 1; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; }
+    }
+  </style>
+</svg>

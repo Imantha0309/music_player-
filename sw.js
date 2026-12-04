@@ -1,24 +1,37 @@
-const CACHE = 'musicbox-v4';
+const CACHE = 'musicbox-v9';
 
-const ASSETS = [
+const CORE = [
   './',
   './index.html',
   './app.css',
   './app.js',
   './manifest.webmanifest',
-  './assets/icons/icon.svg',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png',
-  './assets/fonts/Quicksand.ttf',
-  './assets/fonts/DMMono-Regular.ttf',
+  './assets/fonts/ui.woff2',
+  './assets/fonts/mono.woff2',
   './assets/fonts/OFL-Quicksand.txt',
   './assets/fonts/OFL-DMMono.txt'
+];
+
+// Optional art is cached when present. A missing file never blocks install.
+const ART = [
+  './assets/images/logo-wave.svg',
+  './assets/images/vinyl-record.png',
+  './assets/images/vinyl-label.png',
+  './assets/images/tonearm.png',
+  './assets/images/tonearm-base.png',
+  './assets/images/cover-fallback.png',
+  './assets/icons/youtube.svg',
+  './assets/icons/app-192.png',
+  './assets/icons/app-512.png',
+  './assets/icons/icon.svg',
+  './assets/icons/icon-192.png',
+  './assets/icons/icon-512.png'
 ];
 
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
-      .then(cache => cache.addAll(ASSETS))
+      .then(cache => Promise.allSettled([...CORE, ...ART].map(url => cache.add(url).catch(() => undefined))))
       .then(() => self.skipWaiting())
   );
 });

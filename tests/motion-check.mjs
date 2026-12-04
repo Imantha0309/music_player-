@@ -55,7 +55,7 @@ const paused = await ev(`(() => ({
   animations: document.getElementById('recordDisc').getAnimations().map(a => ({state: a.playState, rate: a.playbackRate}))
 }))()`);
 console.log(JSON.stringify({playing, paused}, null, 2));
-const ok = parseFloat(playing.arm) > -20 && parseFloat(paused.arm) === -34 && playing.animations.some(a => a.rate > 0.5) && paused.animations.some(a => a.rate < 0.2);
+const ok = parseFloat(playing.arm) > -20 && parseFloat(paused.arm) === -25 && playing.animations.some(a => a.rate > 0.5) && paused.animations.some(a => a.rate < 0.2);
 console.log(ok ? 'PASS tonearm + spin states' : 'FAIL tonearm + spin states');
 ws.close();
 process.exit(ok ? 0 : 1);

@@ -76,10 +76,14 @@ async function main() {
   await sleep(1000);
   await waitFor(`!!document.getElementById('list')`, 'fresh app');
 
-  // Add link.
+  // Add link: error state first, then loading/success on a valid link.
+  await ev(`document.getElementById('url').value='not-a-link'; document.getElementById('addForm').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))`);
+  check('link input shows an error for bad links', await ev(`document.getElementById('addForm').classList.contains('is-error')`));
   await ev(`document.getElementById('url').value='https://youtu.be/aqz-KE-bpKQ'; document.getElementById('addForm').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}))`);
   await waitFor(`JSON.parse(localStorage.getItem('musicbox-v1')).songs.length === 1`, 'link added');
   check('add YouTube link keeps link in library', await ev(`JSON.parse(localStorage.getItem('musicbox-v1')).songs[0].id === 'aqz-KE-bpKQ'`));
+  await waitFor(`document.getElementById('addForm').classList.contains('is-success')`, 'link success state');
+  check('link input settles into a success state', await ev(`document.getElementById('addForm').classList.contains('is-success')`));
 
   // Add file.
   await ev(`(() => {
@@ -134,6 +138,12 @@ async function main() {
   await ev(`document.getElementById('shuffle').click(); document.getElementById('repeat').click(); document.getElementById('repeat').click()`);
   const settings = await ev(`JSON.parse(localStorage.getItem('musicbox-v1')).settings`);
   check('shuffle and repeat persist', settings.shuffle === true && settings.repeat === 2, JSON.stringify(settings));
+
+  // Optional UI sounds.
+  await ev(`document.getElementById('soundToggle').click()`);
+  check('UI sounds can be enabled and persist', await ev(`JSON.parse(localStorage.getItem('musicbox-v1')).settings.uiSound === true && document.getElementById('soundToggle').getAttribute('aria-pressed') === 'true'`));
+  await ev(`document.getElementById('soundToggle').click()`);
+  check('UI sounds can be turned back off', await ev(`JSON.parse(localStorage.getItem('musicbox-v1')).settings.uiSound === false`));
 
   // Restore a backup that contains a file blob.
   await ev(`(async () => {

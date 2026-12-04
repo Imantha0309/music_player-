@@ -129,7 +129,7 @@ async function main() {
   await sleep(500);
   await waitFor("[...document.querySelectorAll('.track-title')].some(n => n.textContent === 'Old saved song')", 10000, 'migrated library');
   check('old musicbox-v1 data survives load', await evaluate(`[...document.querySelectorAll('.track-title')].some(n => n.textContent === 'Old saved song')`));
-  check('old playlist survives', await evaluate(`document.getElementById('view').options.length === 3 && document.getElementById('view').options[2].text.includes('Old list')`));
+  check('old playlist survives', await evaluate(`[...document.getElementById('view').options].some(o => o.text.includes('Old list'))`));
   check('favourite survives', await evaluate(`!!document.querySelector('.icon-btn[title="Remove favourite"]')`));
 
   // 2. Look + accessibility basics.
@@ -138,6 +138,7 @@ async function main() {
     return {
       bg: getComputedStyle(document.body).backgroundColor,
       titleSize: parseFloat(getComputedStyle(t).fontSize),
+      w: innerWidth, h: innerHeight,
       inkPointer: getComputedStyle(document.getElementById('ink')).pointerEvents,
       pageZ: getComputedStyle(document.getElementById('page')).zIndex,
       canvasZ: getComputedStyle(document.getElementById('ink')).zIndex,
@@ -146,8 +147,9 @@ async function main() {
       seekLabel: document.getElementById('seek').getAttribute('aria-label')
     };
   })()`);
-  check('white flat background', look.bg === 'rgb(255, 255, 255)', look.bg);
-  check('very large title', look.titleSize >= 40, `${look.titleSize}px`);
+  check('luxury cream background', look.bg === 'rgb(247, 232, 220)', look.bg);
+  const expectedTitle = Math.max(28, Math.min(look.w * 0.027, 40));
+  check('title uses requested clamp', Math.abs(look.titleSize - expectedTitle) < 1, `${look.titleSize}px vs ${expectedTitle.toFixed(1)}px`);
   check('ink canvas is non-interactive', look.inkPointer === 'none');
   check('canvas sits behind controls', Number(look.pageZ) > Number(look.canvasZ), `page ${look.pageZ} > canvas ${look.canvasZ}`);
   check('dial starts closed', look.dialHidden === true);
@@ -200,19 +202,20 @@ async function main() {
   await waitFor("[...document.querySelectorAll('.track-main')].some(r => r.querySelector('.track-title')?.textContent === 'tiny-song' && !r.closest('li').classList.contains('offline'))", 10000, 'file available after reload');
   await evaluate(`[...document.querySelectorAll('.track-main')].find(r => r.querySelector('.track-title')?.textContent === 'tiny-song')?.click()`);
   await sleep(400);
-  await click('#play');
+  if (await evaluate(`document.getElementById('audio').paused`)) await click('#play');
   await waitFor("document.getElementById('audio').currentTime > 0.05", 8000, 'audio playback');
   check('local file plays from IndexedDB after reload', await evaluate(`document.getElementById('audio').currentTime > 0.05 && !document.getElementById('audio').paused`));
 
   // 5. Tonearm drag seeks.
   const armSeek = await evaluate(`(() => {
     const svg = document.getElementById('deck');
-    const base = Math.atan2(78, -10) * 180 / Math.PI;
-    const theta = -4 + 0.7 * 34;
+    const base = Math.atan2(104 - 54, 286 - 180) * 180 / Math.PI;
+    const swing = Math.atan2(160 - 54, 230 - 180) * 180 / Math.PI - base;
+    const theta = 0.7 * swing;
     const raw = (base + theta) * Math.PI / 180;
-    const len = Math.hypot(10, 78);
-    const x = 300 + Math.cos(raw) * len;
-    const y = 92 + Math.sin(raw) * len;
+    const len = Math.hypot(106, 50);
+    const x = 180 + Math.cos(raw) * len;
+    const y = 54 + Math.sin(raw) * len;
     const pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
     const screen = pt.matrixTransform(svg.getScreenCTM());
     const hit = document.getElementById('tonearmHit');
@@ -225,6 +228,7 @@ async function main() {
   check('tonearm drag seeks near 70%', armSeek.value > 620 && armSeek.value < 780, JSON.stringify(armSeek));
 
   // 6. Screen saver clean view + idle fade.
+  await click('#appMenuBtn');
   await click('#saverBtn');
   await sleep(250);
   check('screen saver class applied', await evaluate(`document.body.classList.contains('screensaver')`));
@@ -243,7 +247,7 @@ async function main() {
     await navigator.serviceWorker.ready;
     const keys = await caches.keys();
     const cache = await caches.open(keys.find(k => k.startsWith('musicbox-v')));
-    const hit = await cache.match('./assets/fonts/Quicksand.ttf');
+    const hit = await cache.match('./assets/fonts/ui.woff2');
     return {controlled: !!navigator.serviceWorker.controller, keys, font: !!hit};
   })()`);
   check('service worker controls the page', pwa.controlled, JSON.stringify(pwa.keys));
@@ -280,7 +284,7 @@ async function main() {
   })()`);
   check('YouTube row greyed offline', !!offlineRow?.offline, JSON.stringify(offlineRow));
   check('YouTube row says Needs internet', /Needs internet/.test(offlineRow?.detail || ''), offlineRow?.detail);
-  await click('#play');
+  if (await evaluate(`document.getElementById('audio').paused`)) await click('#play');
   await waitFor("document.getElementById('audio').currentTime > 0.05", 8000, 'offline audio');
   check('local file plays after reload with network off', await evaluate(`!document.getElementById('audio').paused && document.getElementById('audio').currentTime > 0.05`));
 
@@ -291,7 +295,7 @@ async function main() {
     const r = document.getElementById('turntable').getBoundingClientRect();
     return {left: r.left, width: r.width, scrollWidth: document.documentElement.scrollWidth, inner: innerWidth, title: parseFloat(getComputedStyle(document.getElementById('title')).fontSize)};
   })()`);
-  check('1440px: record partly off left edge', desktop.left < 0, JSON.stringify(desktop));
+  check('1440px: record sits in the left column', desktop.left >= 0 && desktop.left < 420, JSON.stringify(desktop));
   check('1440px: no horizontal overflow', desktop.scrollWidth <= desktop.inner + 1, `${desktop.scrollWidth}/${desktop.inner}`);
   await send('Emulation.setDeviceMetricsOverride', {width: 360, height: 740, deviceScaleFactor: 2, mobile: true});
   await sleep(500);

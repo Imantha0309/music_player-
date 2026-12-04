@@ -143,6 +143,7 @@ async function main() {
     await ev(`(() => { const v=document.getElementById('view'); v.value='all'; v.dispatchEvent(new Event('change',{bubbles:true})); })()`);
     await clickRow(ytTitle);
     await sleep(1200);
+    await click('#appMenuBtn');
     await click('#saverBtn');
     await sleep(400);
     const corner = await ev(`(() => { const d=document.getElementById('ytDock'); const cs=getComputedStyle(d); const r=d.getBoundingClientRect(); return {hidden:d.hidden,position:cs.position,right:innerWidth-r.right,bottom:innerHeight-r.bottom,w:r.width,h:r.height,saver:document.body.classList.contains('screensaver')}; })()`);
