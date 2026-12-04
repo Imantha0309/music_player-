@@ -1,4 +1,4 @@
-const CACHE = 'musicbox-v10';
+const CACHE = 'musicbox-v12';
 
 const CORE = [
   './',

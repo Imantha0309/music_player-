@@ -151,6 +151,18 @@
     input.style.setProperty('--fill', `${clamp(p, 0, 1) * 100}%`);
   }
 
+  function updateVolumeUI(value) {
+    const v = clamp(Math.round(Number(value)), 0, 100);
+    $('volume').value = String(v);
+    $('volumePct').textContent = `${v}%`;
+    $('volume').setAttribute('aria-valuetext', `${v} percent`);
+    const muted = v === 0;
+    $('muteBtn').setAttribute('aria-pressed', String(muted));
+    $('muteBtn').setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+    $('muteBtn').title = muted ? 'Unmute' : 'Mute';
+    setRangeFill($('volume'));
+  }
+
   function applyTheme(theme) {
     const next = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;
@@ -192,6 +204,7 @@
   let barRaf = 0;
   let uiCtx = null;
   let formTimer = 0;
+  let lastVolume = 80;
 
   const fileUrls = new Map();
   const fileRecords = new Map();
@@ -665,6 +678,7 @@
     const s = song(current);
     updateActions();
     syncThumb();
+    document.body.classList.toggle('has-song', !!s);
     const fullTitle = s ? s.title : 'Your box is quiet';
     $('title').textContent = fullTitle;
     $('title').title = fullTitle;
@@ -681,6 +695,8 @@
     $('kind').textContent = s.type === 'file' ? 'MY FILE · OFFLINE READY' : 'YOUTUBE · ONLINE';
     $('author').textContent = note || s.author || (s.type === 'file' ? 'From your device' : 'YouTube');
     $('saverKind').textContent = $('kind').textContent;
+    const iframe = $('yt')?.querySelector('iframe');
+    if (iframe) iframe.title = s.type === 'yt' ? `YouTube player: ${s.title}` : 'YouTube player';
   }
 
   function resetProgress() {
@@ -688,6 +704,8 @@
     $('now').textContent = '0:00';
     $('total').textContent = fmt(s?.duration || 0);
     $('seek').value = '0';
+    $('seek').setAttribute('aria-valuetext', `0:00 of ${fmt(s?.duration || 0)}`);
+    setRangeFill($('seek'));
     $('progressRing').style.strokeDashoffset = String(RING_C);
     $('redDot').setAttribute('cx', String(RING_CX));
     $('redDot').setAttribute('cy', String(RING_CY - RING_R));
@@ -943,6 +961,7 @@
     $('total').textContent = fmt(d);
     if (!seeking) $('seek').value = String(Math.round(p * 1000));
     setRangeFill($('seek'));
+    $('seek').setAttribute('aria-valuetext', `${fmt(t)} of ${fmt(d)}`);
     $('progressRing').style.strokeDashoffset = String(RING_C * (1 - p));
     const angle = 2 * Math.PI * p;
     $('redDot').setAttribute('cx', String(RING_CX + RING_R * Math.sin(angle)));
@@ -975,6 +994,8 @@
             onReady: () => {
               yReady = true;
               yPlayer.setVolume(+$('volume').value);
+              const iframe = $('yt').querySelector('iframe');
+              if (iframe) iframe.title = `YouTube player${song(current)?.title ? ': ' + song(current).title : ''}`;
               resolve(yPlayer);
               if (current && song(current)?.type === 'yt') yPlayer.cueVideoById(current);
             },
@@ -1188,20 +1209,27 @@
   function wakeSaver() {
     if (!saverOn) return;
     $('saverControls').classList.remove('fade');
+    document.body.classList.remove('saver-idle');
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => $('saverControls').classList.add('fade'), 3000);
+    idleTimer = setTimeout(() => {
+      $('saverControls').classList.add('fade');
+      document.body.classList.add('saver-idle');
+    }, 3000);
   }
 
   function setSaver(on) {
     saverOn = on;
     if (!on) hadFullscreen = false;
     document.body.classList.toggle('screensaver', on);
+    document.documentElement.style.overflow = on ? 'hidden' : '';
+    document.body.style.overflow = on ? 'hidden' : '';
     $('saverBtn').setAttribute('aria-pressed', String(on));
     $('saverUI').hidden = !on;
     if (on) wakeSaver();
     else {
       clearTimeout(idleTimer);
       $('saverControls').classList.remove('fade');
+      document.body.classList.remove('saver-idle');
     }
   }
 
@@ -1356,9 +1384,8 @@
 
   // ---------- settings / events ----------
   function applySettings() {
-    $('volume').value = String(data.settings.volume);
-    setRangeFill($('volume'));
-    $('volumePct').textContent = `${data.settings.volume}%`;
+    lastVolume = data.settings.volume || 80;
+    updateVolumeUI(data.settings.volume);
     audio.volume = data.settings.volume / 100;
     applyTheme(data.settings.theme);
     repeat = data.settings.repeat;
@@ -1591,11 +1618,22 @@
 
     $('volume').addEventListener('input', event => {
       const v = +event.target.value;
+      if (v > 0) lastVolume = v;
       data.settings.volume = v;
-      setRangeFill(event.target);
-      $('volumePct').textContent = `${v}%`;
+      updateVolumeUI(v);
       audio.volume = v / 100;
       if (yReady && yPlayer) yPlayer.setVolume(v);
+      save();
+    });
+
+    $('muteBtn').addEventListener('click', () => {
+      const currentVol = +$('volume').value;
+      const next = currentVol > 0 ? 0 : (lastVolume || 80);
+      if (currentVol > 0) lastVolume = currentVol;
+      data.settings.volume = next;
+      updateVolumeUI(next);
+      audio.volume = next / 100;
+      if (yReady && yPlayer) yPlayer.setVolume(next);
       save();
     });
 
